@@ -1,0 +1,11 @@
+# Blender project files
+*.blend
+*.blend1
+
+# Claude internal
+.claude/
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini

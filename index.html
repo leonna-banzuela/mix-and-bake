@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mix and Bake</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=Great+Vibes&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: 'Poppins', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* ── Background Layers ─────────────────────────────────── */
+    .bg {
+      position: fixed; inset: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+    #bg-a { z-index: 1; }
+    #bg-b { z-index: 2; }
+
+    /* ── Frosted Glass ─────────────────────────────────────── */
+    .glass {
+      background: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(20px) saturate(1.6);
+      -webkit-backdrop-filter: blur(20px) saturate(1.6);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.14),
+        0 0 0 1px rgba(0, 0, 0, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    /* ── Navbar ────────────────────────────────────────────── */
+    nav {
+      position: fixed;
+      top: 24px; left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex; align-items: center; gap: 2px;
+      padding: 10px 22px;
+      border-radius: 100px;
+      white-space: nowrap;
+    }
+
+    .nav-logo {
+      font-family: 'Great Vibes', cursive;
+      font-size: 1.55rem;
+      color: var(--nav-color-strong, white);
+      margin-right: 14px;
+      letter-spacing: 0.02em;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.18);
+      line-height: 1;
+    }
+
+    .nav-divider {
+      width: 1px; height: 16px;
+      background: var(--nav-color-muted, rgba(255,255,255,0.3));
+      margin: 0 6px;
+      flex-shrink: 0;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      color: var(--nav-color-muted, rgba(255,255,255,0.8));
+      font-size: 0.78rem;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      padding: 5px 13px;
+      border-radius: 100px;
+      transition: background 0.22s, color 0.22s;
+    }
+    .nav-link:hover { background: rgba(255,255,255,0.2); color: var(--nav-color-strong, white); }
+    .nav-link.active {
+      background: rgba(255,255,255,0.26);
+      color: var(--nav-color-strong, white);
+      font-weight: 500;
+    }
+
+    /* ── Nav mobile ────────────────────────────────────────── */
+    /* Always keep nav within viewport */
+    nav {
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    nav::-webkit-scrollbar { display: none; }
+
+    @media (max-width: 760px) {
+      nav { padding: 8px 10px; gap: 1px; }
+      .nav-logo   { display: none; }
+      .nav-link   { font-size: 0.68rem; padding: 4px 7px; letter-spacing: 0.02em; }
+      .nav-divider { margin: 0 3px; }
+    }
+
+    /* ── Scene ─────────────────────────────────────────────── */
+    .scene {
+      position: fixed; inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: stretch;
+      justify-content: stretch;
+      pointer-events: none;
+    }
+
+    .slide {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      width: 100%;
+      height: 100%;
+      padding: 90px 60px 70px 60px;
+      gap: 16px;
+    }
+
+    /* ── Center: Jar ─────────────────────────────────────────── */
+    .slide-jar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+    }
+
+    /* Jar spinner — two stacked frames, container floats */
+    /* Negative margins trim the transparent canvas padding on each side */
+    .jar-track {
+      display: grid;           /* stack children in same cell */
+      animation: jarFloat 6s ease-in-out infinite;
+      margin-left: -17.8vh;
+      margin-right: -15.5vh;
+    }
+    @keyframes jarFloat {
+      0%, 100% { transform: translateY(0px); }
+      50%       { transform: translateY(-16px); }
+    }
+    .jar-frame {
+      grid-area: 1 / 1;        /* both images occupy the same cell */
+      height: 78vh;
+      max-height: 720px;
+      min-height: 260px;
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 28px 60px rgba(0,0,0,0.40));
+      pointer-events: none;
+      will-change: opacity;
+    }
+
+    /* ── Left: Details ───────────────────────────────────────── */
+    .slide-details {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      justify-self: end;
+      height: 100%;
+      padding-top: 12vh;
+      padding-right: 7px;
+    }
+
+    .flavor-name {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.6rem, 5vw, 4.2rem);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      text-align: left;
+    }
+
+    .flavor-desc {
+      font-family: 'DM Sans', 'Poppins', sans-serif;
+      font-size: clamp(0.95rem, 1.4vw, 1.1rem);
+      font-weight: 400;
+      max-width: 340px;
+      line-height: 1.85;
+      text-align: left;
+      margin-top: 18px;
+    }
+
+    .flavor-price {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.1rem, 2vw, 1.35rem);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-align: left;
+      margin-top: 14px;
+      opacity: 0.9;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 22px;
+      padding: 14px 32px;
+      border-radius: 100px;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      background: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(20px) saturate(1.6);
+      -webkit-backdrop-filter: blur(20px) saturate(1.6);
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.14),
+        0 0 0 1px rgba(0, 0, 0, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      font-family: 'DM Sans', 'Poppins', sans-serif;
+      font-size: clamp(0.95rem, 1.4vw, 1.1rem);
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      text-decoration: none;
+      color: white;
+      cursor: pointer;
+      pointer-events: all;
+      transition: background 0.22s, transform 0.18s, box-shadow 0.22s;
+      white-space: nowrap;
+    }
+    .cta-btn:hover {
+      background: rgba(255, 255, 255, 0.28);
+      transform: translateY(-2px);
+      box-shadow:
+        0 12px 40px rgba(0, 0, 0, 0.18),
+        0 0 0 1px rgba(0, 0, 0, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+    .cta-btn:active { transform: translateY(0); }
+
+    /* ── Right: Statement ────────────────────────────────────── */
+    .slide-statement {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      height: 100%;
+      padding-left: 17px;
+      padding-bottom: 4vh;
+    }
+
+    .statement-label {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(0.65rem, 0.9vw, 0.78rem);
+      font-weight: 400;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      opacity: 0.55;
+      margin-bottom: 14px;
+    }
+
+    .statement-text {
+      font-family: 'DM Sans', 'Poppins', sans-serif;
+      font-size: clamp(0.95rem, 1.4vw, 1.1rem);
+      font-weight: 400;
+      max-width: 360px;
+      line-height: 1.85;
+      text-align: left;
+    }
+
+    /* Content transitions */
+    .slide.exit   { animation: slideExit  0.28s ease forwards; }
+    .slide.enter  { animation: slideEnter 0.38s ease forwards; }
+
+    @keyframes slideExit {
+      to { opacity: 0; transform: translateY(-10px) scale(0.982); }
+    }
+    @keyframes slideEnter {
+      from { opacity: 0; transform: translateY(12px) scale(0.982); }
+      to   { opacity: 1; transform: translateY(0)   scale(1);     }
+    }
+
+    /* ── Arrow Buttons ─────────────────────────────────────── */
+    .arrow {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 50;
+      width: 50px; height: 50px;
+      border-radius: 50%;
+      border: none; outline: none;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .arrow:hover {
+      transform: translateY(-50%) scale(1.1);
+      background: rgba(255,255,255,0.28) !important;
+    }
+    .arrow:active { transform: translateY(-50%) scale(0.94); }
+
+    .arrow svg {
+      width: 18px; height: 18px;
+      stroke: rgba(255,255,255,0.92);
+      fill: none;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    #btn-left  { left: 28px; }
+    #btn-right { right: 28px; }
+
+    /* ── Dots ──────────────────────────────────────────────── */
+    .dots {
+      position: fixed;
+      bottom: 30px; left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      display: flex; gap: 9px; align-items: center;
+    }
+
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.35);
+      border: 1.5px solid rgba(255,255,255,0.55);
+      cursor: pointer;
+      transition: background 0.3s, transform 0.3s;
+    }
+    .dot.active {
+      background: white;
+      transform: scale(1.55);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="bg-a" class="bg"></div>
+  <div id="bg-b" class="bg"></div>
+
+  <nav class="glass">
+    <span class="nav-logo">Mix &amp; Bake</span>
+    <a href="#" class="nav-link active" data-idx="0">Vanilla</a>
+    <a href="#" class="nav-link"        data-idx="1">Red Velvet</a>
+    <a href="#" class="nav-link"        data-idx="2">Chocolate</a>
+    <a href="#" class="nav-link"        data-idx="3">Funfetti</a>
+    <div class="nav-divider"></div>
+    <a href="#" class="nav-link" id="nav-contact">Contact</a>
+  </nav>
+
+  <div class="scene">
+    <div class="slide" id="slide">
+      <div class="slide-details">
+        <h1 id="flavor-name"  class="flavor-name"></h1>
+        <p  id="flavor-desc"  class="flavor-desc"></p>
+        <p  id="flavor-price" class="flavor-price">$9.50</p>
+        <a  id="cta-btn" class="cta-btn" href="https://docs.google.com/forms/d/e/1FAIpQLSdkL5zNMshEJ_z1RIW7OaNcrCPto-GOnlF-7KMAbbMiabjlWw/viewform?usp=publish-editor" target="_blank" rel="noopener">Give us feedback</a>
+      </div>
+      <div class="slide-jar">
+        <div class="jar-track">
+          <img id="jar-a" class="jar-frame" src="" alt="">
+          <img id="jar-b" class="jar-frame" src="" alt="" style="opacity:0;">
+        </div>
+      </div>
+      <div class="slide-statement">
+        <p id="statement-label" class="statement-label"></p>
+        <p id="statement-text"  class="statement-text"></p>
+      </div>
+    </div>
+  </div>
+
+  <button id="btn-left"  class="arrow glass" aria-label="Previous flavor">
+    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+  </button>
+  <button id="btn-right" class="arrow glass" aria-label="Next flavor">
+    <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+  </button>
+
+  <div class="dots">
+    <div class="dot active" data-idx="0"></div>
+    <div class="dot"        data-idx="1"></div>
+    <div class="dot"        data-idx="2"></div>
+    <div class="dot"        data-idx="3"></div>
+  </div>
+
+  <script>
+  (function () {
+
+    /* ── Flavor data ─────────────────────────────────────── */
+    const FLAVORS = [
+      {
+        name:      'Vanilla',
+        desc:      'A timeless classic — warm, creamy, and perfectly sweet. Made for simple moments that taste extraordinary.',
+        bg:        'assets/images/vanilla-backgroung.png',
+        folder:    'vanilla',
+        jar:       'assets/images/vanilla-jar.png',
+        textColor:       '#3b2005',
+        descColor:       'rgba(52, 30, 5, 0.76)',
+        shadow:          '0 2px 16px rgba(230, 195, 120, 0.65)',
+        navStrong:       '#3b2005',
+        navMuted:        'rgba(59, 32, 5, 0.65)',
+        stmtLabel: 'Our Story',
+        statement: 'Mix and Bake was created on March 5th 2026 with the first group being Phoebe, Leonna, Angela, Leo, Ji Hu, and Rafael. By students for a business market day activity. We came up with different ideas, keeping our community in mind, and came up with the idea of a cake mix jar. We settled on cake mix jars because they are a fun activity to do with family or friends, but also easily available to keep handy at home.',
+      },
+      {
+        name:      'Red Velvet',
+        desc:      'Velvety crimson richness with a gentle cocoa depth. Elegant, bold, and impossible to forget.',
+        bg:        'assets/images/red-velvet-background.png',
+        folder:    'red-velvet',
+        jar:       'assets/images/red-velvet-jar.png',
+        textColor:       '#ffe6e6',
+        descColor:       'rgba(255, 215, 215, 0.86)',
+        shadow:          '0 4px 22px rgba(50, 0, 0, 0.55)',
+        navStrong:       '#ffe6e6',
+        navMuted:        'rgba(255, 215, 215, 0.72)',
+        stmtLabel: 'Our Mission',
+        statement: 'Mix and Bake aims to bring the community together and strengthen relationships through the fun and engaging activity of our cake mix jars. We aim to provide high quality ingredients, a variety of flavours, and reusable decorated jars. We set out to sell our engaging cake mix jars which can be used as an activity to bring people together with a sweet treat at the end.',
+      },
+      {
+        name:      'Chocolate',
+        desc:      'Deeply indulgent chocolate in every layer. For the moments that call for something truly decadent.',
+        bg:        'assets/images/chocolate-background.png',
+        folder:    'chocolate',
+        jar:       'assets/images/chocolate-jar.png',
+        textColor:       '#fff4de',
+        descColor:       'rgba(255, 232, 185, 0.86)',
+        shadow:          '0 4px 24px rgba(18, 6, 0, 0.6)',
+        navStrong:       '#fff4de',
+        navMuted:        'rgba(255, 232, 185, 0.72)',
+        stmtLabel: 'Our Goals',
+        statement: 'When creating our goals we followed these goals: One goal is that we want to make a profit of $100 by the end of the final market day. We have two goals under our environmental category, one focusing around not leaving any waste or rubbish at our stall and the other is around having recyclable and reusable packaging to sell the cake mix in.',
+      },
+      {
+        name:      'Funfetti',
+        desc:      'Rainbow sprinkles baked into every bite. Because every day deserves a little celebration.',
+        bg:        'assets/images/funfetti-background.png',
+        folder:    'funfetti',
+        jar:       'assets/images/funfetti-jar.png',
+        textColor:       '#3a1460',
+        descColor:       'rgba(50, 20, 88, 0.8)',
+        shadow:          '0 2px 16px rgba(210, 165, 255, 0.65)',
+        navStrong:       '#3a1460',
+        navMuted:        'rgba(50, 20, 88, 0.65)',
+        stmtLabel: 'Community Impact',
+        statement: 'Mix and Bake\'s Jar cake mixes will enhance the community well-being by bringing together family, friends, and getting people to bond over our product. This will bring people together because it can be seen as an activity to do as a group or a family, allowing everyone to bond and improve their mental wellbeing.',
+      },
+    ];
+
+    const FRAMES          = 60;    /* frames per flavor */
+    const SCROLL_PER_FLAV = 700;   /* wheel-delta units to complete one flavor */
+    const CROSS_START     = 0.55;  /* fraction at which crossfade begins */
+    const N               = FLAVORS.length;
+    const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+    /* wrap any value into [0, N) */
+    const wrap  = v => ((v % N) + N) % N;
+    /* snap rawProgress to the nearest equivalent of target flavor idx */
+    function snapTo(idx) {
+      const base = Math.floor(rawProgress / N) * N + idx;
+      const candidates = [base - N, base, base + N];
+      rawProgress = candidates.reduce((best, c) =>
+        Math.abs(c - rawProgress) < Math.abs(best - rawProgress) ? c : best
+      );
+      kick();
+    }
+
+    /* ── Frame URL ───────────────────────────────────────── */
+    function frameSrc(fi, frameIdx) {
+      const pad = String(frameIdx + 1).padStart(4, '0');
+      return `assets/frames/${FLAVORS[fi].folder}/frame_${pad}.webp`;
+    }
+
+    /* ── DOM ─────────────────────────────────────────────── */
+    const bgA          = document.getElementById('bg-a');
+    const bgB          = document.getElementById('bg-b');
+    const jarA         = document.getElementById('jar-a');
+    const jarB         = document.getElementById('jar-b');
+    const nameEl       = document.getElementById('flavor-name');
+    const descEl       = document.getElementById('flavor-desc');
+    const priceEl      = document.getElementById('flavor-price');
+    const ctaBtn       = document.getElementById('cta-btn');
+    const stmtLabelEl  = document.getElementById('statement-label');
+    const stmtTextEl   = document.getElementById('statement-text');
+    const slideDetails = document.querySelector('.slide-details');
+    const slideStmt    = document.querySelector('.slide-statement');
+    const dots         = document.querySelectorAll('.dot');
+    const navLinks     = document.querySelectorAll('.nav-link[data-idx]');
+
+    /* Clear any mask leftover from old CSS */
+    bgA.style.webkitMaskImage = '';
+    bgA.style.maskImage = '';
+    bgB.style.webkitMaskImage = '';
+    bgB.style.maskImage = '';
+    bgA.style.zIndex = '1';
+    bgB.style.zIndex = '2';
+
+    /* ── State ───────────────────────────────────────────── */
+    let rawProgress    = 0;
+    let smoothProgress = 0;
+    let lastDisplayed  = -1;
+    let rafId          = null;
+
+    /* ── Text update (fades out, swaps, fades in) ────────── */
+    function updateText(idx) {
+      const f = FLAVORS[idx];
+      nameEl.textContent        = f.name;
+      descEl.textContent        = f.desc;
+      nameEl.style.color        = f.textColor;
+      nameEl.style.textShadow   = f.shadow;
+      descEl.style.color        = f.descColor;
+      priceEl.style.color       = f.textColor;
+      priceEl.style.textShadow  = f.shadow;
+      ctaBtn.style.color        = f.navStrong;
+      stmtLabelEl.textContent   = f.stmtLabel;
+      stmtLabelEl.style.color   = f.textColor;
+      stmtTextEl.textContent    = f.statement;
+      stmtTextEl.style.color    = f.descColor;
+      document.documentElement.style.setProperty('--nav-color-strong', f.navStrong);
+      document.documentElement.style.setProperty('--nav-color-muted',  f.navMuted);
+      dots.forEach(d =>
+        d.classList.toggle('active', +d.dataset.idx === idx)
+      );
+      navLinks.forEach(a =>
+        a.classList.toggle('active', +a.dataset.idx === idx)
+      );
+    }
+
+    function changeText(idx) {
+      if (idx === lastDisplayed) return;
+      lastDisplayed = idx;
+      slideDetails.style.transition = 'opacity 0.22s ease';
+      slideStmt.style.transition    = 'opacity 0.22s ease';
+      slideDetails.style.opacity = '0';
+      slideStmt.style.opacity    = '0';
+      setTimeout(() => {
+        updateText(idx);
+        slideDetails.style.opacity = '1';
+        slideStmt.style.opacity    = '1';
+      }, 220);
+    }
+
+    /* ── Apply progress to all visuals ──────────────────── */
+    function applyProgress(prog) {
+      const w    = wrap(prog);                         /* always 0 → <N        */
+      const fi   = Math.floor(w) % N;
+      const t    = w - Math.floor(w);                 /* 0 → <1 within flavor */
+      const next = (fi + 1) % N;
+
+      const frameIdx   = clamp(Math.floor(t * FRAMES), 0, FRAMES - 1);
+      const crossAlpha = clamp((t - CROSS_START) / (1 - CROSS_START), 0, 1);
+
+      /* Jars — both show the same frame so it looks like a morph */
+      jarA.src = frameSrc(fi,   frameIdx);
+      jarB.src = frameSrc(next, frameIdx);
+      jarA.style.opacity = '1';
+      jarB.style.opacity = crossAlpha;
+
+      /* Backgrounds */
+      bgA.style.backgroundImage = `url('${FLAVORS[fi].bg}')`;
+      bgB.style.backgroundImage = `url('${FLAVORS[next].bg}')`;
+      bgA.style.opacity = '1';
+      bgB.style.opacity = crossAlpha;
+
+      /* Text switches at the midpoint of the crossfade zone */
+      changeText(crossAlpha > 0.5 ? next : fi);
+    }
+
+    /* ── Animation loop ──────────────────────────────────── */
+    function kick() {
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    }
+
+    function tick() {
+      const diff = rawProgress - smoothProgress;
+      if (Math.abs(diff) < 0.0003) {
+        smoothProgress = rawProgress;
+        applyProgress(smoothProgress);
+        rafId = null;
+        return;
+      }
+      smoothProgress += diff * 0.11;
+      applyProgress(smoothProgress);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    /* ── Input — wheel (mouse + trackpad) ───────────────── */
+    window.addEventListener('wheel', e => {
+      e.preventDefault();
+      /* prefer horizontal delta (trackpad swipe), fall back to vertical */
+      const delta = Math.abs(e.deltaX) > 10 ? e.deltaX : e.deltaY;
+      rawProgress += delta / SCROLL_PER_FLAV;
+      kick();
+    }, { passive: false });
+
+    /* ── Input — touch ───────────────────────────────────── */
+    let touchStartX    = 0;
+    let touchStartProg = 0;
+    document.addEventListener('touchstart', e => {
+      touchStartX    = e.touches[0].clientX;
+      touchStartProg = rawProgress;
+    }, { passive: true });
+    document.addEventListener('touchmove', e => {
+      const dx = touchStartX - e.touches[0].clientX;
+      rawProgress = touchStartProg + dx / (SCROLL_PER_FLAV * 0.55);
+      kick();
+    }, { passive: true });
+
+    /* ── Input — keyboard ────────────────────────────────── */
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        rawProgress = Math.floor(rawProgress) + 1;
+        kick();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        rawProgress = Math.ceil(rawProgress) - 1;
+        kick();
+      }
+    });
+
+    /* ── Input — arrow buttons ───────────────────────────── */
+    document.getElementById('btn-right').addEventListener('click', () => {
+      rawProgress = Math.round(rawProgress) + 1;
+      kick();
+    });
+    document.getElementById('btn-left').addEventListener('click', () => {
+      rawProgress = Math.round(rawProgress) - 1;
+      kick();
+    });
+
+    /* ── Input — dots ────────────────────────────────────── */
+    dots.forEach(d => {
+      d.addEventListener('click', () => snapTo(+d.dataset.idx));
+    });
+
+    /* ── Input — nav links ───────────────────────────────── */
+    navLinks.forEach(a => {
+      a.addEventListener('click', e => {
+        e.preventDefault();
+        snapTo(+a.dataset.idx);
+      });
+    });
+
+    document.getElementById('nav-contact').addEventListener('click', e => {
+      e.preventDefault();
+    });
+
+    /* ── Preload all frames in the background ────────────── */
+    FLAVORS.forEach((f, fi) => {
+      new Image().src = f.bg;
+      for (let i = 0; i < FRAMES; i++) {
+        new Image().src = frameSrc(fi, i);
+      }
+    });
+
+    /* ── Init ────────────────────────────────────────────── */
+    applyProgress(0);
+
+  })();
+  </script>
+</body>
+</html>
