@@ -261,6 +261,79 @@
       text-align: left;
     }
 
+    /* ── Mobile layout ───────────────────────────────────────── */
+    @media (max-width: 900px) {
+      .slide {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        padding: 76px 28px 40px 28px;
+        gap: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        pointer-events: auto;
+      }
+
+      /* Left panel — full width, stacked at top */
+      .slide-details {
+        justify-self: unset;
+        align-items: flex-start;
+        padding-top: 0;
+        padding-right: 0;
+        height: auto;
+        width: 100%;
+      }
+
+      .flavor-name  { font-size: clamp(1.9rem, 9vw, 2.4rem); }
+      .flavor-desc  { font-size: 0.82rem; max-width: 100%; margin-top: 10px; line-height: 1.65; }
+      .flavor-price { font-size: 1rem; margin-top: 8px; }
+
+      .cta-btn {
+        margin-top: 14px;
+        padding: 11px 24px;
+        font-size: 0.88rem;
+        width: 100%;
+        justify-content: center;
+      }
+
+      /* Jar — centered, compact */
+      .slide-jar {
+        height: auto;
+        width: 100%;
+        margin-top: 10px;
+        display: flex;
+        justify-content: center;
+      }
+
+      .jar-track {
+        margin-left: 0;
+        margin-right: 0;
+      }
+
+      .jar-frame {
+        height: 34vh;
+        max-height: 240px;
+      }
+
+      /* Right panel — full width, below jar */
+      .slide-statement {
+        height: auto;
+        width: 100%;
+        padding-left: 0;
+        padding-bottom: 0;
+        justify-content: flex-start;
+        margin-top: 6px;
+      }
+
+      .statement-label { font-size: 0.6rem; margin-bottom: 6px; }
+      .statement-text  { font-size: 0.8rem; max-width: 100%; line-height: 1.65; }
+
+      /* Hide side arrows on mobile — swipe is used instead */
+      .arrow { display: none; }
+    }
+
     /* Content transitions */
     .slide.exit   { animation: slideExit  0.28s ease forwards; }
     .slide.enter  { animation: slideEnter 0.38s ease forwards; }
@@ -463,7 +536,10 @@
       return `assets/frames/${FLAVORS[fi].folder}/frame_${pad}.webp`;
     }
 
+    const isMobile = () => window.innerWidth <= 900;
+
     /* ── DOM ─────────────────────────────────────────────── */
+    const slideEl      = document.getElementById('slide');
     const bgA          = document.getElementById('bg-a');
     const bgB          = document.getElementById('bg-b');
     const jarA         = document.getElementById('jar-a');
@@ -521,6 +597,7 @@
     function changeText(idx) {
       if (idx === lastDisplayed) return;
       lastDisplayed = idx;
+      if (isMobile()) slideEl.scrollTop = 0;
       slideDetails.style.transition = 'opacity 0.22s ease';
       slideStmt.style.transition    = 'opacity 0.22s ease';
       slideDetails.style.opacity = '0';
@@ -587,15 +664,61 @@
 
     /* ── Input — touch ───────────────────────────────────── */
     let touchStartX    = 0;
+    let touchStartY    = 0;
     let touchStartProg = 0;
+    let edgeStartY     = null;
+    let edgeStartProg  = null;
+
     document.addEventListener('touchstart', e => {
       touchStartX    = e.touches[0].clientX;
+      touchStartY    = e.touches[0].clientY;
       touchStartProg = rawProgress;
+      edgeStartY     = null;
+      edgeStartProg  = null;
     }, { passive: true });
+
     document.addEventListener('touchmove', e => {
       const dx = touchStartX - e.touches[0].clientX;
-      rawProgress = touchStartProg + dx / (SCROLL_PER_FLAV * 0.55);
+      const dy = touchStartY - e.touches[0].clientY;
+
+      if (isMobile()) {
+        /* Horizontal swipe always changes flavor immediately */
+        if (Math.abs(dx) > Math.abs(dy)) {
+          rawProgress = touchStartProg + dx / (SCROLL_PER_FLAV * 0.55);
+          kick();
+          return;
+        }
+
+        /* Vertical swipe — only change flavor once content is at its edge */
+        const atTop    = slideEl.scrollTop <= 0;
+        const atBottom = slideEl.scrollTop >= slideEl.scrollHeight - slideEl.clientHeight - 2;
+        const goingDown = dy > 0; /* finger moved up → forward */
+        const atEdge  = (goingDown && atBottom) || (!goingDown && atTop);
+
+        if (atEdge) {
+          if (edgeStartY === null) {
+            edgeStartY    = e.touches[0].clientY;
+            edgeStartProg = rawProgress;
+          }
+          const edgeDelta = edgeStartY - e.touches[0].clientY;
+          rawProgress = edgeStartProg + edgeDelta / (SCROLL_PER_FLAV * 0.55);
+          kick();
+        } else {
+          /* Not at edge — let native scroll handle the content */
+          edgeStartY = null;
+        }
+        return;
+      }
+
+      /* Desktop: whichever axis moved more drives the flavor scroll */
+      const delta = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
+      rawProgress = touchStartProg + delta / (SCROLL_PER_FLAV * 0.55);
       kick();
+    }, { passive: true });
+
+    document.addEventListener('touchend', () => {
+      edgeStartY    = null;
+      edgeStartProg = null;
     }, { passive: true });
 
     /* ── Input — keyboard ────────────────────────────────── */
